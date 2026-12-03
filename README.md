@@ -5,7 +5,7 @@ Long-press a thin strip at the bottom edge of the screen, then tap or circle any
 (in a chat, web page, app or image) and copy it.
 
 - Text shown by apps (chats, web pages, documents) is read directly, so it is exact in Arabic and English.
-- Text inside images is recognized on the phone with Tesseract (high-accuracy Arabic and English); selected image text is re-read closely before copying.
+- Text inside images is recognized on the phone with Tesseract: a fast read of the whole screen (normal and adaptive contrast, so light text on photos and gradients is found), then a high-accuracy re-read of what you tap or select.
 - No Google services. The internet is used only by the Update button (check and download new versions); screen text is never sent.
 - Updates: the in-app Update button (dot when a new version exists), or Obtainium.
 - English and Arabic interface; copy history kept only on the phone; test report for troubleshooting.
@@ -25,7 +25,7 @@ hold a shortcut in that list to Pin, Edit or Remove it. Shortcuts are also manag
 - **Smart action** (pinned at first): phone numbers (Call / WhatsApp), emails, links, addresses, dates (the phone's own
   calendar action), IBANs (checksum-verified) and reference codes such as HMG-SW-070-26.
 - **Translate**: Arabic ↔ English with the phone's built-in on-device translation when available; otherwise your
-  translator app, or a prompt to install one.
+  installed translator app directly (asked once if there are several; change it in Settings → Shortcuts), or a prompt to install one.
 - **App text action**: sends the text to another app's text action (Translate, AI assistant, dictionary).
 - **Share directly** to a chosen app.
 - **Links**: Search Google, Search IMDb, or a custom link with `{text}`.
@@ -39,7 +39,7 @@ Link and app shortcuts hand the text to the chosen app.
 |---|---|---|
 | Bottom-edge long-press | Yes | Closest to the Motorola gesture. Size and position are adjustable. |
 | Quick toggle tile | — | Turns the service off in one tap (e.g. before banking apps). |
-| Capture tile (fallback) | No | Uses screen capture; Android asks for consent each time — choose **Entire screen**. |
+| Capture tile (fallback) | No | Uses screen capture; Android asks for consent each time — choose **Entire screen**. Image reading only (slower, less exact); the capture screen shows a **Turn on** note. |
 
 ## First-time setup on the phone
 

@@ -307,31 +307,65 @@ object ShortcutRunner {
         }
     }
 
-    /** No built-in translation: use an installed translator app, or offer to install one. */
+    /** Text-action apps whose name says they translate. */
+    fun translatorApps(a: Context) = textActionApps(a).filter { (label, _) ->
+        label.contains("transl", ignoreCase = true) || label.contains("ترجم")
+    }
+
+    private fun key(app: Pair<String, Pair<String, String>>) = "${app.second.first}/${app.second.second}"
+
+    /** The saved translator app, if it is still installed. */
+    fun savedTranslator(a: Context): Pair<String, Pair<String, String>>? {
+        val saved = Prefs.translator(a) ?: return null
+        return textActionApps(a).firstOrNull { key(it) == saved }
+    }
+
+    /**
+     * No built-in translation: go straight to the translator app (the saved one, or the only
+     * one installed). With several, ask once and remember. Only when none is installed is
+     * installing one offered.
+     */
     private fun offerTranslatorApp(a: Context, host: CaptureHost, text: String, done: () -> Unit) {
-        val apps = textActionApps(a).filter { (label, _) ->
-            label.contains("transl", ignoreCase = true) || label.contains("ترجم") || label.contains("ترجمة")
-        }.ifEmpty { textActionApps(a) }
-        val b = MaterialAlertDialogBuilder(a)
-            .setTitle(R.string.tr_title)
-            .setMessage(R.string.tr_unavailable)
-            .setNegativeButton(R.string.cancel, null)
-            .setNeutralButton(R.string.tr_install) { _, _ -> openStoreSearch(a, done) }
-        if (apps.isNotEmpty()) {
-            b.setPositiveButton(R.string.tr_use_app) { _, _ ->
-                if (apps.size == 1) {
-                    runTextAction(a, apps[0].second, text, done)
-                } else {
-                    host.show(
-                        MaterialAlertDialogBuilder(a)
-                            .setTitle(R.string.choose_text_action)
-                            .setItems(apps.map { it.first }.toTypedArray()) { _, i -> runTextAction(a, apps[i].second, text, done) }
-                            .setNegativeButton(R.string.cancel, null)
-                    )
-                }
+        savedTranslator(a)?.let {
+            AppLog.i("translate: using saved translator app")
+            runTextAction(a, it.second, text, done)
+            return
+        }
+        val translators = translatorApps(a)
+        val pickAndRun = { apps: List<Pair<String, Pair<String, String>>> ->
+            host.show(
+                MaterialAlertDialogBuilder(a)
+                    .setTitle(R.string.tr_choose)
+                    .setItems(apps.map { it.first }.toTypedArray()) { _, i ->
+                        Prefs.setTranslator(a, key(apps[i]))
+                        Toast.makeText(a, R.string.tr_saved, Toast.LENGTH_LONG).show()
+                        runTextAction(a, apps[i].second, text, done)
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+            )
+        }
+        when {
+            translators.size == 1 -> {
+                AppLog.i("translate: one translator app found, using it")
+                Prefs.setTranslator(a, key(translators[0]))
+                runTextAction(a, translators[0].second, text, done)
+            }
+            translators.size > 1 -> {
+                AppLog.i("translate: ${translators.size} translator apps, asking once")
+                pickAndRun(translators)
+            }
+            else -> {
+                AppLog.i("translate: no translator app found")
+                val others = textActionApps(a)
+                val b = MaterialAlertDialogBuilder(a)
+                    .setTitle(R.string.tr_title)
+                    .setMessage(R.string.tr_none)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.tr_install) { _, _ -> openStoreSearch(a, done) }
+                if (others.isNotEmpty()) b.setNeutralButton(R.string.tr_other_app) { _, _ -> pickAndRun(others) }
+                host.show(b)
             }
         }
-        host.show(b)
     }
 
     private fun runTextAction(a: Context, component: Pair<String, String>, text: String, done: () -> Unit) {

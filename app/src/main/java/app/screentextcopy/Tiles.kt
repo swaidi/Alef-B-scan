@@ -79,8 +79,10 @@ class CaptureTileService : TileService() {
         super.onClick()
         val service = TriggerService.instance
         if (service != null) {
+            AppLog.i("trigger: capture tile (service on)")
             service.captureAfterClosingShade()
         } else {
+            AppLog.i("trigger: capture tile (service off, screen-capture permission needed)")
             launch(Intent(this, ProjectionActivity::class.java))
         }
     }

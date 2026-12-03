@@ -271,6 +271,23 @@ class MainActivity : AppCompatActivity() {
             }))
         }
         root.addView(button(getString(R.string.add_title)) { ShortcutEditor.showAdd(this, showDialog) { refresh() } })
+
+        // Translator app used by Translate when the phone has no built-in translation.
+        root.addView(section(getString(R.string.s_translator)))
+        val current = ShortcutRunner.savedTranslator(this)?.first ?: getString(R.string.translator_auto)
+        root.addView(card(text(current, 16f), muted(getString(R.string.translator_line)), onClick = {
+            val apps = ShortcutRunner.textActionApps(this)
+            val labels = listOf(getString(R.string.translator_auto)) + apps.map { it.first }
+            showDialog(
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.tr_choose)
+                    .setItems(labels.toTypedArray()) { _, i ->
+                        Prefs.setTranslator(this, if (i == 0) null else "${apps[i - 1].second.first}/${apps[i - 1].second.second}")
+                        refresh()
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+            )
+        }))
     }
 
     // ---------- Copy & history ----------

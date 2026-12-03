@@ -351,6 +351,13 @@ class SelectionView(context: Context) : View(context) {
         if (list.isNotEmpty()) setWords(words + list)
     }
 
+    /** Swaps [old] words for [fresh] ones (a closer reading of the same spot). */
+    fun replaceWords(old: List<Word>, fresh: List<Word>) {
+        if (old.isEmpty() && fresh.isEmpty()) return
+        val drop = old.toHashSet()
+        setWords(words.filterNot { it in drop } + fresh)
+    }
+
     /** Index of the word under [p] (screenshot pixels); the smallest one wins if several overlap. */
     private fun hitIndex(p: PointF): Int {
         val pad = 12 * density / scaleX()

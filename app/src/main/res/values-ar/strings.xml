@@ -122,9 +122,16 @@
     <string name="tr_title">الترجمة</string>
     <string name="tr_working">جارٍ الترجمة…</string>
     <string name="tr_copy">نسخ الترجمة</string>
-    <string name="tr_unavailable">لا تتوفر في هذا الهاتف ترجمة مدمجة. يمكنك استخدام تطبيق ترجمة أو تثبيت واحد.</string>
-    <string name="tr_use_app">استخدام تطبيق ترجمة</string>
     <string name="tr_install">تثبيت تطبيق ترجمة</string>
+    <string name="tr_none">لا تتوفر في هذا الهاتف ترجمة مدمجة ولا تطبيق ترجمة. ثبّت تطبيقًا، أو استخدم تطبيق نصوص آخر.</string>
+    <string name="tr_other_app">استخدام تطبيق آخر</string>
+    <string name="tr_choose">اختر تطبيق الترجمة</string>
+    <string name="tr_saved">تم الحفظ. ستفتح الترجمة هذا التطبيق مباشرة (يمكن تغييره من الإعدادات ← الاختصارات).</string>
+    <string name="s_translator">تطبيق الترجمة</string>
+    <string name="translator_auto">تلقائي (تطبيق الترجمة المثبّت)</string>
+    <string name="translator_line">يُستخدم للترجمة عند عدم توفر ترجمة مدمجة في الهاتف. اضغط للتغيير.</string>
+    <string name="cap_service_off">الخدمة متوقفة: يُقرأ النص من الصورة فقط (أبطأ وأقل دقة).</string>
+    <string name="cap_turn_on">تشغيل</string>
     <string name="tr_no_store">لم يُعثر على متجر تطبيقات لتثبيت تطبيق ترجمة.</string>
 
     <string name="msg_unknown_shortcut">اختصار غير معروف</string>

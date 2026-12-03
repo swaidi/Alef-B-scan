@@ -192,6 +192,7 @@ class TriggerService : AccessibilityService(), SharedPreferences.OnSharedPrefere
         if (now - lastCaptureAt < 1100) return
         lastCaptureAt = now
 
+        val started = android.os.SystemClock.elapsedRealtime()
         // Read the apps' own text first, while the original screen is still showing.
         val bounds = windowManager?.currentWindowMetrics?.bounds
         CaptureHolder.directWords = try {
@@ -217,11 +218,13 @@ class TriggerService : AccessibilityService(), SharedPreferences.OnSharedPrefere
                         Toast.makeText(this@TriggerService, R.string.msg_screenshot_failed, Toast.LENGTH_SHORT).show()
                         return
                     }
+                    AppLog.i("screenshot: app text and screenshot in ${android.os.SystemClock.elapsedRealtime() - started} ms")
                     openCapture(soft)
                 }
 
                 override fun onFailure(errorCode: Int) {
                     strip?.visibility = View.VISIBLE
+                    AppLog.w("screenshot: refused by Android (code $errorCode)")
                     Toast.makeText(
                         this@TriggerService,
                         getString(R.string.msg_screenshot_blocked, errorCode),

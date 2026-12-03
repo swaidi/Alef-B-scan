@@ -123,9 +123,16 @@
     <string name="tr_title">Translation</string>
     <string name="tr_working">Translating…</string>
     <string name="tr_copy">Copy translation</string>
-    <string name="tr_unavailable">This phone has no built-in translation. You can use a translator app, or install one.</string>
-    <string name="tr_use_app">Use a translator app</string>
     <string name="tr_install">Install a translator</string>
+    <string name="tr_none">This phone has no built-in translation and no translator app. Install one, or use another text app.</string>
+    <string name="tr_other_app">Use another app</string>
+    <string name="tr_choose">Choose a translator app</string>
+    <string name="tr_saved">Saved. Translate will open this app directly (change it in Settings → Shortcuts).</string>
+    <string name="s_translator">Translator app</string>
+    <string name="translator_auto">Automatic (installed translator)</string>
+    <string name="translator_line">Used by Translate when the phone has no built-in translation. Tap to change.</string>
+    <string name="cap_service_off">Service off: text is read from the image only (slower, less exact).</string>
+    <string name="cap_turn_on">Turn on</string>
     <string name="tr_no_store">No app store was found to install a translator.</string>
 
     <string name="msg_unknown_shortcut">Unknown shortcut</string>

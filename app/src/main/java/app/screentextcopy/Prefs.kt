@@ -50,6 +50,11 @@ object Prefs {
     fun historyHours(c: Context) = get(c).getInt(KEY_HISTORY_HOURS, 24)
 
     // ---------- Test report ----------
+    /** Translator app used when the phone has no built-in translation ("package/activity"). */
+    const val KEY_TRANSLATOR = "translator_app"
+    fun translator(c: Context): String? = get(c).getString(KEY_TRANSLATOR, null)
+    fun setTranslator(c: Context, v: String?) = get(c).edit().putString(KEY_TRANSLATOR, v).apply()
+
     const val KEY_LOG_TEXT = "log_text"
     fun logText(c: Context) = get(c).getBoolean(KEY_LOG_TEXT, false)
 

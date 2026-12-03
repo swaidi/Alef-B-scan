@@ -13,6 +13,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.KeyEvent
@@ -74,6 +75,7 @@ class CaptureUi(private val ctx: Context, private val host: CaptureHost) {
     private lateinit var statusText: TextView
     private lateinit var statusSpinner: ProgressBar
     private lateinit var actionBar: GlowBar
+    private lateinit var serviceHint: View
 
     private val showDialog: ShowDialog = { b -> host.show(b) }
 
@@ -83,7 +85,12 @@ class CaptureUi(private val ctx: Context, private val host: CaptureHost) {
         screenshot = bmp
         precise = direct.filterNot { it.coarse }
         coarse = direct.filter { it.coarse }
-        AppLog.i("capture: ${bmp.width}x${bmp.height}, app text ${precise.size} words + ${coarse.size} blocks without letter positions")
+        val serviceOn = TriggerService.instance != null
+        AppLog.i(
+            "capture: ${bmp.width}x${bmp.height}, app text ${precise.size} words + ${coarse.size} blocks without letter positions" +
+                if (serviceOn) "" else " (service off: image reading only)"
+        )
+        serviceHint.visibility = if (serviceOn) View.GONE else View.VISIBLE
         selectionView.bitmap = bmp
         selectionView.setWords(direct)
         selectionView.clearSelection()
@@ -177,6 +184,13 @@ class CaptureUi(private val ctx: Context, private val host: CaptureHost) {
         return false
     }
 
+    private fun overlapOfSmaller(a: RectF, b: RectF): Float {
+        val i = RectF()
+        if (!i.setIntersect(a, b)) return 0f
+        val small = minOf(a.width() * a.height(), b.width() * b.height())
+        return if (small <= 0f) 1f else i.width() * i.height() / small
+    }
+
     /** A tap that found no word: take a closer look at that strip of the screen. */
     private fun rescanAt(p: PointF) {
         val bmp = screenshot ?: return
@@ -191,8 +205,14 @@ class CaptureUi(private val ctx: Context, private val host: CaptureHost) {
             val found = runCatching { OcrEngine.recognizeRegion(ctx, bmp, region) }.getOrDefault(emptyList())
             main.post {
                 if (destroyed || gen != generation) return@post
-                val fresh = found.filterNot { overlaps(it.box, selectionView.allWords(), 0.5f) }
-                selectionView.addWords(fresh)
+                // Never cover exact app text; replace earlier image words in the same spot
+                // (so pieces of the first reading are not selected twice).
+                val fresh = found.filterNot { overlaps(it.box, precise, 0.5f) }
+                val replaced = selectionView.allWords().filter { old ->
+                    old.fromImage && fresh.any { overlapOfSmaller(it.box, old.box) > 0.3f }
+                }
+                selectionView.replaceWords(replaced, fresh)
+                if (replaced.isNotEmpty()) AppLog.i("re-scan replaced ${replaced.size} earlier image words")
                 setStatus(if (ocrRunning) busyStatus() else readyStatus(), busy = ocrRunning)
                 val hit = selectionView.selectWordAt(p)
                 AppLog.i("re-scan at y=${p.y.toInt()}: ${found.size} words, ${fresh.size} new, word under finger: $hit (${SystemClock.elapsedRealtime() - started} ms)")
@@ -242,7 +262,32 @@ class CaptureUi(private val ctx: Context, private val host: CaptureHost) {
         }
         top.addView(statusText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         top.addView(barButton(ctx.getString(R.string.close)) { host.close() })
-        root.addView(top, FrameLayout.LayoutParams(
+
+        // Shown when the accessibility service is off (screen-capture fallback): only image
+        // reading is possible then, which is slower and less exact.
+        serviceHint = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = pill()
+            setPadding(dp(14), dp(4), dp(4), dp(4))
+            visibility = View.GONE
+            addView(TextView(ctx).apply {
+                setTextColor(Color.rgb(255, 214, 120))
+                textSize = 12f
+                text = ctx.getString(R.string.cap_service_off)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(barButton(ctx.getString(R.string.cap_turn_on)) {
+                AppLog.i("service-off note: turn on tapped")
+                ShortcutRunner.launch(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) { host.close() }
+            })
+        }
+
+        val column = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        column.addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        column.addView(serviceHint, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(8) })
+        root.addView(column, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP
         ).apply { setMargins(dp(16), dp(36), dp(16), 0) })
 
@@ -467,9 +512,21 @@ class CaptureUi(private val ctx: Context, private val host: CaptureHost) {
             action(Word.join(selected))
             return
         }
-        // Group the selection into its lines, keeping reading order.
+        // Group the selection into visual rows (words side by side on the screen), keeping
+        // reading order, so each row is re-read once even if it was found in pieces.
         val lines = LinkedHashMap<Int, MutableList<Word>>()
-        for (w in selected) lines.getOrPut(w.line) { ArrayList() }.add(w)
+        val rowOf = HashMap<Int, Int>()
+        for (w in selected) {
+            val key = rowOf[w.line] ?: lines.entries.firstOrNull { (_, ws) ->
+                ws.any { o ->
+                    (o.fromImage && w.fromImage) &&
+                        minOf(o.box.bottom, w.box.bottom) - maxOf(o.box.top, w.box.top) >
+                        0.5f * minOf(o.box.height(), w.box.height())
+                }
+            }?.key ?: w.line
+            rowOf[w.line] = key
+            lines.getOrPut(key) { ArrayList() }.add(w)
+        }
         val all = selectionView.allWords()
 
         resolving = true
@@ -518,9 +575,9 @@ class CaptureUi(private val ctx: Context, private val host: CaptureHost) {
         val h = box.height()
         var padLeft = 0.6f * h
         var padRight = 0.6f * h
-        val lineId = ws.first().line
+        val lineIds = ws.map { it.line }.toSet()
         for (o in all) {
-            if (o.line != lineId || o in ws) continue
+            if (o.line !in lineIds || o in ws) continue
             if (o.box.right <= box.left) padLeft = minOf(padLeft, (box.left - o.box.right) * 0.7f)
             if (o.box.left >= box.right) padRight = minOf(padRight, (o.box.left - box.right) * 0.7f)
         }
